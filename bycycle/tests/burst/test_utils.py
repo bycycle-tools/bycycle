@@ -109,3 +109,23 @@ def test_recompute_edge(sim_args_comb):
     # The first cycle's consistency will now be a value, rather than nan
     assert df_features_edge['amp_consistency'][0] != df_features['amp_consistency'][0]
     assert df_features_edge['period_consistency'][0] != df_features['period_consistency'][0]
+
+
+def test_recompute_edge_writes_in_place(sim_args_comb):
+    """recompute_edge must update the frame it returns (pandas >= 3 copy-on-write)."""
+
+    from bycycle.features.burst import compute_amp_consistency, compute_period_consistency
+
+    df_features = sim_args_comb['df_features'].copy()
+    cyc_idx = 5
+
+    df_features.loc[cyc_idx, ['amp_consistency', 'period_consistency']] = -1.
+
+    edge = df_features.iloc[cyc_idx - 1:cyc_idx + 2].copy()
+    expected_amp = compute_amp_consistency(edge, direction='both')[1]
+    expected_period = compute_period_consistency(edge, direction='both')[1]
+
+    df_features_edge = recompute_edge(df_features, cyc_idx, 'both')
+
+    assert df_features_edge['amp_consistency'][cyc_idx] == expected_amp
+    assert df_features_edge['period_consistency'][cyc_idx] == expected_period
